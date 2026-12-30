@@ -3,7 +3,7 @@
 //!   kobo edit ROOT BOOK TITLE AUTHORS LANGUAGE [BACKUP_DIR]
 //! AUTHORS is separated by `;`. Without BACKUP_DIR, `edit` is a dry run.
 use anyhow::{bail, Result};
-use dogear_core::{device::Kobo, edit::PreparedEdit, epub::Metadata};
+use dogear_core::{device::Kobo, edit::PreparedEdit, epub::Metadata, library};
 use std::path::Path;
 
 fn main() -> Result<()> {
@@ -25,15 +25,14 @@ fn main() -> Result<()> {
 fn list(root: &str) -> Result<()> {
     let kobo = Kobo::open(Path::new(root))?;
     println!("Firmware {}", kobo.firmware);
-    for book in kobo.books()? {
-        let state = if kobo.root.join(&book.path).is_file() {
-            "ok"
-        } else {
-            "MISSING"
-        };
+    for book in library::books(&kobo)? {
         println!(
-            "{state} {:>3}% {} | {} | {}",
-            book.percent_read, book.title, book.attribution, book.language
+            "{} {:>3}% {} | {} | {}",
+            if book.pending_import { "new" } else { "ok " },
+            book.percent_read,
+            book.metadata.title,
+            book.metadata.byline(),
+            book.metadata.language
         );
     }
     Ok(())

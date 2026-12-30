@@ -141,13 +141,15 @@ function renderBooks() {
 function bookCard(book) {
   const card = element("button", "book");
   const title = book.metadata.title || t("Untitled");
-  const cover = element("div", "cover", title);
+  const cover = coverOf(book);
   const badge = book.error ? "Unreadable" : book.pending_import ? "New" : book.suggestion ? "To tidy" : "";
   card.append(cover);
   card.append(
     element("strong", "", title),
     element("span", "author", book.metadata.authors.join(", ") || t("Unknown author")),
   );
+  const collections = collectionsOf(book);
+  if (collections.length) card.append(element("span", "in-collection", collections.join(", ")));
   if (book.percent_read > 0 && !book.finished) {
     const progress = element("progress");
     progress.max = 100;
@@ -158,10 +160,19 @@ function bookCard(book) {
   card.disabled = Boolean(book.error);
   card.title = book.error ?? title;
   card.onclick = () => openEditor(book);
-  if (!book.error) showCover(book.path, cover);
   const item = element("li");
   item.append(card);
   return item;
+}
+
+/** One at most from Dogear, but the Kobo itself allows more. */
+const collectionsOf = (book) => library.collections.items
+  .filter(({ books }) => books.includes(book.path)).map(({ name }) => name);
+
+function coverOf(book) {
+  const cover = element("div", "cover", book.metadata.title || t("Untitled"));
+  if (!book.error) showCover(book.path, cover);
+  return cover;
 }
 
 async function showCover(path, target) {
@@ -190,7 +201,7 @@ function createFields(metadata) {
 
 function fillFields(fields, metadata) {
   $("[name=title]", fields).value = metadata.title;
-  $("[name=authors]", fields).value = metadata.authors.join("; ");
+  $("[name=authors]", fields).value = metadata.authors.join(", ");
   $("[name=language]", fields).value = metadata.language;
 }
 
@@ -298,20 +309,29 @@ $("#importer form").onsubmit = async (event) => {
 
 // Collections
 
+const SHELF_PREVIEW = 4;
+
 function openCollections() {
   const { items, can_create: canCreate } = library.collections;
   $("#collections .hint").hidden = canCreate;
   $("#collections .new").disabled = !canCreate;
-  $("#collections .rows").replaceChildren(...items.map((collection) => {
-    const button = element("button", "row");
-    button.type = "button";
-    button.append(element("strong", "", collection.name), element("span", "", collection.books.length));
-    button.onclick = () => openCollection(collection);
-    const item = element("li");
-    item.append(button);
-    return item;
-  }));
+  $("#collections .shelves").replaceChildren(...items.map(shelfCard));
   $("#collections").showModal();
+}
+
+function shelfCard(collection) {
+  const button = element("button", "shelf");
+  button.type = "button";
+  const preview = element("div", "preview");
+  const books = library.books.filter((book) => collection.books.includes(book.path));
+  for (const book of books.slice(0, SHELF_PREVIEW)) preview.append(coverOf(book));
+  while (preview.children.length < SHELF_PREVIEW) preview.append(element("div", "cover empty"));
+  const count = books.length;
+  button.append(preview, element("strong", "", collection.name), element("span", "", count === 1 ? t("1 book") : t("{n} books", { n: count })));
+  button.onclick = () => openCollection(collection);
+  const item = element("li");
+  item.append(button);
+  return item;
 }
 
 function openCollection(collection) {
@@ -324,24 +344,52 @@ function openCollection(collection) {
   $(".delete", dialog).hidden = !collection;
   $(".delete", dialog).textContent = t("Delete");
   // The Kobo must import a book before it can join a collection.
-  $(".rows", dialog).replaceChildren(...library.books.filter((book) => !book.pending_import).map((book) => {
-    const label = element("label", "row");
-    const checkbox = element("input");
-    checkbox.type = "checkbox";
-    checkbox.value = book.path;
-    checkbox.checked = collection?.books.includes(book.path) ?? false;
-    label.append(checkbox, element("strong", "", book.metadata.title || book.path), element("span", "", book.metadata.authors.join(", ")));
-    const item = element("li");
-    item.book = book;
-    item.append(label);
-    return item;
-  }));
+  const isMember = (book) => collection?.books.includes(book.path) ?? false;
+  const books = library.books.filter((book) => !book.pending_import)
+    .sort((a, b) => isMember(b) - isMember(a));
+  $(".picks", dialog).replaceChildren(...books.map((book) => pickCard(book, isMember(book))));
+  $(".no-picks", dialog).hidden = true;
+  updateSelection();
   dialog.showModal();
+  $(".picks", dialog).scrollTop = 0;
+}
+
+function pickCard(book, checked) {
+  const card = element("label", "pick");
+  const checkbox = element("input");
+  checkbox.type = "checkbox";
+  checkbox.value = book.path;
+  checkbox.checked = checked;
+  const title = element("strong", "", book.metadata.title || t("Untitled"));
+  const caption = element("div", "caption");
+  caption.append(checkbox, title);
+  card.append(coverOf(book), caption, element("span", "author", book.metadata.authors.join(", ")));
+  card.title = title.textContent;
+  const others = collectionsOf(book).filter((name) => name !== editing?.name).join(", ");
+  if (others) {
+    const note = element("span", "in-collection");
+    note.dataset.collections = others;
+    card.append(note);
+  }
+  const item = element("li");
+  item.book = book;
+  item.append(card);
+  return item;
+}
+
+function updateSelection() {
+  for (const note of document.querySelectorAll("#collection .in-collection")) {
+    const collections = note.dataset.collections;
+    const checked = $("input", note.parentElement).checked;
+    note.textContent = checked ? t("Moves here from {collections}", { collections }) : collections;
+  }
+  const count = document.querySelectorAll("#collection .picks input:checked").length;
+  $("#collection .count").textContent = count === 1 ? t("1 selected") : t("{n} selected", { n: count });
 }
 
 /** Books on the device but not shown, such as deleted files, stay in the collection. */
 function selectedBooks() {
-  const boxes = [...document.querySelectorAll("#collection .rows input")];
+  const boxes = [...document.querySelectorAll("#collection .picks input")];
   const shown = new Set(boxes.map((box) => box.value));
   const hidden = (editing?.books ?? []).filter((path) => !shown.has(path));
   return [...hidden, ...boxes.filter((box) => box.checked).map((box) => box.value)];
@@ -359,8 +407,11 @@ $("#collections-open").onclick = openCollections;
 $("#collections .new").onclick = () => openCollection(null);
 $("#collection-filter").onchange = ({ target }) => { collectionFilter = target.value; renderBooks(); };
 $("#collection .search").oninput = ({ target }) => {
-  for (const item of $("#collection .rows").children) item.hidden = !matchesSearch(item.book, target.value);
+  const items = [...$("#collection .picks").children];
+  for (const item of items) item.hidden = !matchesSearch(item.book, target.value);
+  $("#collection .no-picks").hidden = items.some((item) => !item.hidden);
 };
+$("#collection .picks").onchange = updateSelection;
 $("#collection form").onsubmit = (event) => {
   event.preventDefault();
   changeCollection("save_collection", {

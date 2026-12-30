@@ -69,11 +69,11 @@
     <form method="dialog">
       <h2>Collections</h2>
       <p class="hint">Create the first collection on the Kobo, then reconnect it: Dogear will manage them from here.</p>
-      <ul class="rows"></ul>
+      <ul class="shelves"></ul>
       <footer>
-        <button type="button" class="new">New collection</button>
-        <span class="spacer"></span>
         <button type="button" class="cancel">Close</button>
+        <span class="spacer"></span>
+        <button type="button" class="new primary">New collection</button>
       </footer>
     </form>
   </dialog>
@@ -81,11 +81,16 @@
   <dialog id="collection">
     <form method="dialog">
       <h2></h2>
-      <div class="fields"><label>Name<input name="name" required maxlength="100"></label></div>
-      <input class="search" type="search" placeholder="Search title or author" aria-label="Search title or author">
-      <ul class="rows"></ul>
+      <div class="controls">
+        <label>Name<input name="name" required maxlength="100"></label>
+        <label>Books<input class="search" type="search" placeholder="Search title or author"></label>
+      </div>
+      <p class="rule">A book can be in one collection only: choosing it here moves it.</p>
+      <ul class="picks"></ul>
+      <p class="no-picks" hidden>No books match.</p>
       <footer>
         <button type="button" class="delete">Delete</button>
+        <span class="count" role="status"></span>
         <span class="spacer"></span>
         <button type="button" class="cancel">Cancel</button>
         <button type="submit" class="primary">Save</button>
@@ -113,7 +118,7 @@
 
   <template id="fields">
     <label>Title<input name="title" required></label>
-    <label>Authors<input name="authors" placeholder="Separate with ;"></label>
+    <label>Authors<input name="authors" placeholder="Separate with commas"></label>
     <label>Language<input name="language" maxlength="12" placeholder="it"></label>
   </template>
 

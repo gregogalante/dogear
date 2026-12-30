@@ -43,7 +43,9 @@ Kobo keeps title, author and language both in the EPUB and in `.kobo/KoboReader.
 
 ## Collections
 
-`src/collections.rs` writes the `Shelf` and `ShelfContent` tables. Firmware families disagree on booleans (`'true'` text or `1`), so Dogear copies the encoding of a collection already on the device and refuses to create one without such a model. Not confirmed on a real device yet.
+A book belongs to one collection: saving a collection removes its books from the others. The Kobo itself allows more, so the library may show several.
+
+`src/collections.rs` writes the `Shelf` and `ShelfContent` tables. Firmware families disagree on booleans (`'true'` text or `1`), so Dogear copies the encoding of a collection already on the device and refuses to create one without such a model. New rows match those written by firmware 6.1.286258.
 
 ## Release
 

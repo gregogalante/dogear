@@ -237,6 +237,11 @@ fn collections_follow_the_encoding_of_the_device() {
 
         // Renaming and emptying keep the store book, which Dogear cannot see.
         save(Some("Mia"), "Nostra", &books).unwrap();
+        // A book moves: it is never in two collections.
+        assert_eq!(
+            collection_names(&kobo),
+            [("Classici".into(), 0), ("Nostra".into(), 1)]
+        );
         save(Some("Nostra"), "Nostra", &[]).unwrap();
         let database = Connection::open(kobo.database()).unwrap();
         let kept: String = database
@@ -307,4 +312,22 @@ fn mirror_copies_changes_and_never_loses_books() {
 
     assert!(mirror::sync(&kobo, root.path(), backups.path()).is_err());
     assert!(mirror::sync(&kobo, &folder.path().join("gone"), backups.path()).is_err());
+}
+
+#[test]
+fn accented_names_match_the_database_in_any_unicode_form() {
+    let root = fake_kobo(222);
+    let kobo = Kobo::open(root.path()).unwrap();
+    let decomposed = BOOK.replace('è', "e\u{300}");
+    assert_ne!(decomposed, BOOK);
+    fs::rename(root.path().join(BOOK), root.path().join("moved")).unwrap();
+    fs::rename(root.path().join("moved"), root.path().join(&decomposed)).unwrap();
+
+    let listed = books(&kobo).unwrap();
+    assert_eq!(listed.len(), 1);
+    assert_eq!(listed[0].path, Path::new(BOOK));
+    assert_eq!(
+        (listed[0].pending_import, listed[0].percent_read),
+        (false, 42)
+    );
 }

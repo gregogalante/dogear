@@ -5,11 +5,15 @@ use crate::{
 };
 use anyhow::Result;
 use serde::Serialize;
-use std::{collections::HashMap, path::PathBuf};
+use std::{
+    collections::HashMap,
+    path::{Path, PathBuf},
+};
+use unicode_normalization::UnicodeNormalization;
 
 #[derive(Debug, Serialize)]
 pub struct LibraryBook {
-    /// Path relative to the device root.
+    /// Path relative to the device root, spelled as in the device database.
     pub path: PathBuf,
     /// As written in the EPUB.
     pub metadata: Metadata,
@@ -24,16 +28,17 @@ pub struct LibraryBook {
 }
 
 pub fn books(kobo: &Kobo) -> Result<Vec<LibraryBook>> {
-    let mut known: HashMap<PathBuf, _> = kobo
+    let mut known: HashMap<String, _> = kobo
         .books()?
         .into_iter()
-        .map(|book| (book.path.clone(), book))
+        .map(|book| (comparable(&book.path), book))
         .collect();
     let mut books: Vec<_> = kobo
         .epub_files()
         .into_iter()
         .map(|path| {
-            let device = known.remove(&path);
+            let device = known.remove(&comparable(&path));
+            let path = device.as_ref().map_or(path, |book| book.path.clone());
             let (metadata, error) = match epub::read_metadata(&kobo.root.join(&path)) {
                 Ok(metadata) => (metadata, None),
                 Err(error) => (Metadata::default(), Some(format!("{error:#}"))),
@@ -56,4 +61,10 @@ pub fn books(kobo: &Kobo) -> Result<Vec<LibraryBook>> {
         .collect();
     books.sort_by_key(|book| book.metadata.title.to_lowercase());
     Ok(books)
+}
+
+/// macOS lists accented names decomposed (`e` + accent), the device stores them
+/// composed (`è`). Both open the same file, but they are different strings.
+fn comparable(path: &Path) -> String {
+    path.to_string_lossy().nfc().collect()
 }

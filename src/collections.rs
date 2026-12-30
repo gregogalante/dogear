@@ -52,7 +52,8 @@ pub fn list(kobo: &Kobo) -> Result<Collections> {
     })
 }
 
-/// Creates a collection, or changes the one called `current`.
+/// Creates a collection, or changes the one called `current`. A book belongs to
+/// one collection: the chosen ones leave any other.
 pub fn save(
     kobo: &Kobo,
     current: Option<&str>,
@@ -78,7 +79,8 @@ pub fn save(
             Some(_) => {}
             None => create(database, &name, &flags)?,
         }
-        set_books(database, &name, &wanted, &flags)
+        set_books(database, &name, &wanted, &flags)?;
+        leave_other_collections(database, &name, &wanted)
     })
 }
 
@@ -161,15 +163,19 @@ impl Flags {
 }
 
 fn now() -> String {
-    chrono::Utc::now().format("%Y-%m-%dT%H:%M:%SZ").to_string()
+    chrono::Utc::now()
+        .format("%Y-%m-%dT%H:%M:%S%.3fZ")
+        .to_string()
 }
 
+/// Same values as a collection created on the device (firmware 6.1): no type,
+/// already marked as synced.
 fn create(database: &Transaction, name: &str, flags: &Flags) -> Result<()> {
     drop_deleted(database, name)?;
     database.execute(
-        "INSERT INTO Shelf (Id, Name, InternalName, Type, CreationDate, LastModified,
+        "INSERT INTO Shelf (Id, Name, InternalName, CreationDate, LastModified,
                             _IsDeleted, _IsVisible, _IsSynced)
-         VALUES (?1, ?2, ?2, 'UserTag', ?3, ?3, ?4, ?5, ?4)",
+         VALUES (?1, ?2, ?2, ?3, ?3, ?4, ?5, ?5)",
         params![
             uuid::Uuid::new_v4().to_string(),
             name,
@@ -246,6 +252,29 @@ fn set_books(
         "UPDATE Shelf SET LastModified = ?2 WHERE Name = ?1",
         params![name, now()],
     )?;
+    Ok(())
+}
+
+fn leave_other_collections(
+    database: &Transaction,
+    name: &str,
+    books: &HashSet<String>,
+) -> Result<()> {
+    for other in names(database)?.iter().filter(|other| *other != name) {
+        let mut removed = 0;
+        for id in books {
+            removed += database.execute(
+                "DELETE FROM ShelfContent WHERE ShelfName = ?1 AND ContentId = ?2",
+                [other, id],
+            )?;
+        }
+        if removed > 0 {
+            database.execute(
+                "UPDATE Shelf SET LastModified = ?2 WHERE Name = ?1",
+                params![other, now()],
+            )?;
+        }
+    }
     Ok(())
 }
 

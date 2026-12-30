@@ -91,6 +91,9 @@ header { justify-content: space-between; margin-bottom: 20px; }
   display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
 }
 .author { -webkit-line-clamp: 1; font-size: 12px; }
+.in-collection { overflow-wrap: anywhere; margin-top: 3px; font-size: 12px; font-weight: 600; }
+.pick .in-collection { display: block; }
+.rule { margin-top: 12px; font-size: 12px; }
 .badge {
   align-self: flex-start; margin-top: 6px; padding: 1px 8px;
   border: 1px solid var(--ink); border-radius: 99px; font-size: 11.5px; font-weight: 550;
@@ -107,14 +110,34 @@ dialog::backdrop { background: rgb(0 0 0 / .4); }
 .fields label { color: var(--muted); font-size: 12px; }
 .fields input { margin-top: 4px; color: var(--ink); font-size: 14px; }
 .file { margin-bottom: 18px; font-size: 12px; overflow-wrap: anywhere; user-select: text; }
-.rows { max-height: 44vh; margin: 14px 0; padding: 0; overflow-y: auto; list-style: none; }
-.row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 6px; border: 0; border-radius: 6px; background: none; text-align: left; }
-.row:hover { background: var(--hover); }
-.row:focus-visible { outline-offset: -2px; }
-.row strong { flex: 1 1 60%; min-width: 0; font-weight: 550; overflow-wrap: anywhere; }
-.row span { color: var(--muted); font-size: 12px; text-align: right; }
+#collections { width: min(680px, 90vw); }
+#collection { width: min(920px, 94vw); height: 86vh; overflow: hidden; }
+#collection[open] { display: flex; }
+#collection form { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.shelves, .picks { display: grid; margin: 18px 0; padding: 0; list-style: none; }
+.shelves { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+.shelf { display: flex; flex-direction: column; width: 100%; padding: 12px; border-radius: 10px; text-align: left; }
+.shelf .preview { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; width: 100%; margin-bottom: 10px; }
+.shelf .cover, .pick .cover { margin: 0; }
+.shelf .cover { padding: 0; border-radius: 3px; font-size: 0; }
+.shelf .empty { border-style: dashed; background: none; }
+.shelf strong { overflow-wrap: anywhere; }
+.shelf span, .count { color: var(--muted); font-size: 12px; }
+.controls { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+.controls label { color: var(--muted); font-size: 12px; }
+.controls input { margin-top: 4px; color: var(--ink); font-size: 14px; }
+.picks {
+  flex: 1; grid-template-columns: repeat(auto-fill, minmax(116px, 1fr)); align-content: start; gap: 18px 14px;
+  min-height: 0; margin: 14px -22px 16px; padding: 6px 22px; overflow-y: auto; border: solid var(--line); border-width: 1px 0;
+}
+.pick { display: block; }
+.pick:has(:checked) .cover { outline: 3px solid var(--ink); outline-offset: 1px; }
+.pick:hover .cover { border-color: var(--ink); }
+.caption { display: flex; align-items: flex-start; gap: 6px; margin-top: 9px; }
+.caption input { flex: none; margin: 2px 0 0; }
+.caption strong { display: -webkit-box; overflow: hidden; font-size: 13px; line-height: 1.3; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.no-picks { flex: 1; }
 .hint, dialog h2 + p { margin-top: 6px; }
-#collection .fields { grid-template-columns: 1fr; }
 .folder { margin: 14px 0; color: var(--ink); font-weight: 550; overflow-wrap: anywhere; user-select: text; }
 .only-here { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
 #importer ol { margin: 16px 0; padding: 0; list-style: none; }

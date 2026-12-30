@@ -21,10 +21,7 @@ pub fn suggest(metadata: &Metadata, path: &Path) -> Metadata {
         // The device drops every author but the first when they are separate.
         authors = vec![authors.join(", ")];
     }
-    let language = match metadata.language.len() {
-        2 => metadata.language.to_lowercase(),
-        _ => metadata.language.clone(),
-    };
+    let language = tidy_language(&metadata.language);
     Metadata {
         title,
         authors,
@@ -41,6 +38,37 @@ fn strip_edition(title: &str) -> String {
         }
         _ => title.to_owned(),
     }
+}
+
+/// "it-IT", "IT", "ita" and "Italian" → "it". Unknown values are left alone.
+fn tidy_language(language: &str) -> String {
+    const ALIASES: [(&str, &[&str]); 12] = [
+        ("it", &["ita", "italian", "italiano"]),
+        ("en", &["eng", "english", "inglese"]),
+        ("fr", &["fra", "fre", "french", "français", "francese"]),
+        ("de", &["deu", "ger", "german", "deutsch", "tedesco"]),
+        ("es", &["spa", "spanish", "español", "spagnolo"]),
+        ("pt", &["por", "portuguese", "português", "portoghese"]),
+        ("nl", &["nld", "dut", "dutch", "nederlands", "olandese"]),
+        ("ru", &["rus", "russian", "russo"]),
+        ("ja", &["jpn", "japanese", "giapponese"]),
+        ("zh", &["zho", "chi", "chinese", "cinese"]),
+        ("el", &["ell", "gre", "greek", "greco"]),
+        ("la", &["lat", "latin", "latino"]),
+    ];
+    let lower = language.trim().to_lowercase();
+    let base = lower.split(['-', '_']).next().unwrap_or_default();
+    if base == "zh" && base != lower {
+        // The region tells simplified from traditional characters.
+        return language.to_owned();
+    }
+    if base.len() == 2 && base.chars().all(|c| c.is_ascii_lowercase()) {
+        return base.to_owned();
+    }
+    ALIASES
+        .iter()
+        .find(|(_, names)| names.contains(&base))
+        .map_or_else(|| language.to_owned(), |(code, _)| (*code).to_owned())
 }
 
 /// "Rossi, Ada" → "Ada Rossi". Anything less clear is left alone.
@@ -103,6 +131,17 @@ mod tests {
     }
 
     #[test]
+    fn languages_use_two_letters() {
+        for language in ["it", "IT", "it-IT", "it_IT", "ita", "Italiano"] {
+            assert_eq!(tidy_language(language), "it");
+        }
+        assert_eq!(tidy_language("en-US"), "en");
+        for language in ["", "UND", "zh-TW", "tlh"] {
+            assert_eq!(tidy_language(language), language);
+        }
+    }
+
+    #[test]
     fn merges_separate_authors() {
         let metadata = Metadata {
             title: "A".into(),
@@ -122,12 +161,8 @@ mod tests {
             "Plato",
         ] {
             assert_eq!(
-                tidied("Noi, i ragazzi (1981)", author, "it-IT"),
-                (
-                    "Noi, i ragazzi (1981)".into(),
-                    author.into(),
-                    "it-IT".into()
-                )
+                tidied("Noi, i ragazzi (1981)", author, "it"),
+                ("Noi, i ragazzi (1981)".into(), author.into(), "it".into())
             );
         }
     }
