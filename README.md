@@ -9,6 +9,10 @@ A small macOS app (Tauri) to manage the EPUB books on a Kobo e-reader over USB. 
 - Create, rename, fill and delete Kobo collections.
 - Eject safely.
 
+## Install
+
+Download the DMG for your Mac from [Releases](https://github.com/gregogalante/dogear/releases/latest) and drag Dogear to Applications. The app is not notarized by Apple: at the first launch, allow it in **System Settings → Privacy & Security**.
+
 ## Develop
 
 ```sh
@@ -39,3 +43,7 @@ Kobo keeps title, author and language both in the EPUB and in `.kobo/KoboReader.
 ## Collections
 
 `src/collections.rs` writes the `Shelf` and `ShelfContent` tables. Firmware families disagree on booleans (`'true'` text or `1`), so Dogear copies the encoding of a collection already on the device and refuses to create one without such a model. Not confirmed on a real device yet.
+
+## Release
+
+Set the version in `Cargo.toml`, then run the Release workflow. It builds both architectures and creates a draft; publishing the draft creates the tag.
