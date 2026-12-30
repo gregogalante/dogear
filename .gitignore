@@ -1,0 +1,11 @@
+.DS_Store
+/target/
+/gen/
+/dist/
+
+# Personal books and device databases
+*.epub
+*.sqlite*
+
+# Copied from icons/ by the Pages workflow
+site/icon.png

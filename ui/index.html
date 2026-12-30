@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Dogear</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="i18n.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header>
+    <div>
+      <h1><svg viewBox="100 100 824 824" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M290 100h444a190 190 0 0 1 190 190v444a190 190 0 0 1-190 190H290a190 190 0 0 1-190-190V290a190 190 0 0 1 190-190zM338 262a36 36 0 0 0-36 36v428a36 36 0 0 0 36 36h348a36 36 0 0 0 36-36V434H586a36 36 0 0 1-36-36V262zM598 262v124h124z"/></svg>Dogear</h1>
+      <p id="device" role="status"></p>
+    </div>
+    <div class="actions" id="actions" hidden>
+      <button id="add" class="primary">Add books</button>
+      <button id="collections-open">Collections</button>
+      <button id="copies-open">Mac copy</button>
+      <button id="eject">Eject</button>
+    </div>
+  </header>
+
+  <div id="message" role="alert" hidden><span></span><button class="plain" aria-label="Dismiss">×</button></div>
+
+  <section id="empty">
+    <h2>Connect your Kobo</h2>
+    <p>Plug it in via USB and tap “Connect” on its screen.</p>
+  </section>
+
+  <main id="library" hidden>
+    <div class="toolbar">
+      <input id="search" type="search" placeholder="Search title or author" aria-label="Search title or author">
+      <select id="collection-filter" aria-label="Collection"></select>
+      <div id="filters" role="group" aria-label="Filter books"></div>
+    </div>
+    <ul id="books"></ul>
+    <p id="no-results" hidden>No books match.</p>
+  </main>
+
+  <dialog id="editor">
+    <form method="dialog">
+      <h2>Edit book</h2>
+      <div class="fields"></div>
+      <p class="file"></p>
+      <footer>
+        <button type="button" class="suggest">Use suggestion</button>
+        <span class="spacer"></span>
+        <button type="button" class="cancel">Cancel</button>
+        <button type="submit" class="primary">Save</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog id="importer">
+    <form method="dialog">
+      <h2>Add to Kobo</h2>
+      <p>Check the details before copying. Your original files are not changed.</p>
+      <ol></ol>
+      <footer>
+        <span class="spacer"></span>
+        <button type="button" class="cancel">Cancel</button>
+        <button type="submit" class="primary">Copy to Kobo</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog id="collections">
+    <form method="dialog">
+      <h2>Collections</h2>
+      <p class="hint">Create the first collection on the Kobo, then reconnect it: Dogear will manage them from here.</p>
+      <ul class="rows"></ul>
+      <footer>
+        <button type="button" class="new">New collection</button>
+        <span class="spacer"></span>
+        <button type="button" class="cancel">Close</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog id="collection">
+    <form method="dialog">
+      <h2></h2>
+      <div class="fields"><label>Name<input name="name" required maxlength="100"></label></div>
+      <input class="search" type="search" placeholder="Search title or author" aria-label="Search title or author">
+      <ul class="rows"></ul>
+      <footer>
+        <button type="button" class="delete">Delete</button>
+        <span class="spacer"></span>
+        <button type="button" class="cancel">Cancel</button>
+        <button type="submit" class="primary">Save</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog id="copies">
+    <form method="dialog">
+      <h2>Copy on this Mac</h2>
+      <p>Choose a folder and Dogear keeps a copy of every book there, updated whenever the Kobo is connected. Books you remove from the Kobo stay in the folder. Reading progress and collections are not included.</p>
+      <p class="folder"></p>
+      <div class="only-here" hidden>
+        <span></span>
+        <button type="button" class="restore">Add to Kobo</button>
+      </div>
+      <footer>
+        <button type="button" class="stop">Stop copying</button>
+        <span class="spacer"></span>
+        <button type="button" class="cancel">Close</button>
+        <button type="button" class="choose primary">Choose folder</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <template id="fields">
+    <label>Title<input name="title" required></label>
+    <label>Authors<input name="authors" placeholder="Separate with ;"></label>
+    <label>Language<input name="language" maxlength="12" placeholder="it"></label>
+  </template>
+
+  <div id="busy" role="status" hidden></div>
+  <div id="drop" hidden>Drop EPUB files to add them</div>
+</body>
+</html>

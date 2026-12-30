@@ -1,0 +1,18 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Dogear",
+  "identifier": "it.dogear.desktop",
+  "build": { "frontendDist": "ui" },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [{ "title": "Dogear", "width": 1120, "height": 780, "minWidth": 720, "minHeight": 520 }],
+    "security": { "csp": "default-src 'self'; img-src 'self' blob:; style-src 'self'; connect-src ipc: http://ipc.localhost" }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["app"],
+    "category": "Utility",
+    "icon": ["icons/icon.png", "icons/icon.icns"],
+    "macOS": { "minimumSystemVersion": "12.3", "signingIdentity": "-", "infoPlist": "platform/macos/Info.plist" }
+  }
+}
