@@ -12,10 +12,14 @@ pub fn suggest(metadata: &Metadata, path: &Path) -> Metadata {
     let mut authors: Vec<String> = metadata
         .authors
         .iter()
-        .flat_map(|a| tidy_author(a))
+        .filter_map(|a| tidy_author(a))
         .collect();
     if authors.is_empty() {
-        authors = file_author.iter().flat_map(|a| tidy_author(a)).collect();
+        authors = file_author.iter().filter_map(|a| tidy_author(a)).collect();
+    }
+    if authors.len() > 1 {
+        // The device drops every author but the first when they are separate.
+        authors = vec![authors.join(", ")];
     }
     let language = match metadata.language.len() {
         2 => metadata.language.to_lowercase(),
@@ -39,24 +43,19 @@ fn strip_edition(title: &str) -> String {
     }
 }
 
-/// "Rossi, Ada" → "Ada Rossi"; "Ada Rossi, Bea Verdi" → two authors.
-/// Anything less clear is left alone.
-fn tidy_author(author: &str) -> Vec<String> {
+/// "Rossi, Ada" → "Ada Rossi". Anything less clear is left alone.
+fn tidy_author(author: &str) -> Option<String> {
     let author = author.trim_matches([' ', '-', ',']);
     if author.is_empty() {
-        return Vec::new();
+        return None;
     }
-    let parts: Vec<&str> = author.split(',').map(str::trim).collect();
-    let words = |part: &&str| part.split_whitespace().count();
-    match parts[..] {
-        [last, first] if words(&last) == 1 && words(&first) == 1 => {
-            vec![format!("{first} {last}")]
+    let is_word = |part: &str| part.split_whitespace().count() == 1;
+    Some(match author.split_once(',') {
+        Some((last, first)) if is_word(last) && is_word(first) && !first.contains(',') => {
+            format!("{} {}", first.trim(), last.trim())
         }
-        _ if parts.len() > 1 && parts.iter().all(|part| words(part) > 1) => {
-            parts.into_iter().map(str::to_owned).collect()
-        }
-        _ => vec![author.to_owned()],
-    }
+        _ => author.to_owned(),
+    })
 }
 
 /// Reads "Title (Author) (site).epub", the usual name of downloaded books.
@@ -95,10 +94,6 @@ mod tests {
             tidied("A (x) (Italian Edition)", "Mencarelli, Daniele", "IT"),
             ("A (x)".into(), "Daniele Mencarelli".into(), "it".into())
         );
-        assert_eq!(
-            tidied("A", "Enrico Uno, Liliana Due", "it").1,
-            "Enrico Uno; Liliana Due"
-        );
         assert_eq!(tidied("A", "Christiane F -", "UND").1, "Christiane F");
         let missing = tidied("", "", "");
         assert_eq!(
@@ -108,8 +103,24 @@ mod tests {
     }
 
     #[test]
+    fn merges_separate_authors() {
+        let metadata = Metadata {
+            title: "A".into(),
+            authors: vec!["Ada Uno".into(), "Due, Bea".into()],
+            language: "it".into(),
+        };
+        let result = suggest(&metadata, Path::new("a.epub"));
+        assert_eq!(result.authors, ["Ada Uno, Bea Due"]);
+    }
+
+    #[test]
     fn leaves_clean_or_unclear_values_alone() {
-        for author in ["V. S. Alexander", "Levi, Primo Michele", "Plato"] {
+        for author in [
+            "V. S. Alexander",
+            "Enrico Uno, Liliana Due",
+            "Levi, Primo Michele",
+            "Plato",
+        ] {
             assert_eq!(
                 tidied("Noi, i ragazzi (1981)", author, "it-IT"),
                 (

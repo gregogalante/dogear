@@ -99,7 +99,7 @@ fn comparable(title: &str) -> String {
 fn file_stem(metadata: &Metadata) -> String {
     let mut name = metadata.title.clone();
     if !metadata.authors.is_empty() {
-        name = format!("{name} - {}", metadata.authors.join(", "));
+        name = format!("{name} - {}", metadata.byline());
     }
     let name: String = name
         .chars()

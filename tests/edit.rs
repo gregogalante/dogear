@@ -69,6 +69,14 @@ fn write_epub(path: &Path) {
     zip.finish().unwrap();
 }
 
+/// Authors come back as one element, see `Metadata::byline`.
+fn stored(metadata: Metadata) -> Metadata {
+    Metadata {
+        authors: vec![metadata.byline()],
+        ..metadata
+    }
+}
+
 fn wanted() -> Metadata {
     Metadata {
         title: "Nuovo".into(),
@@ -88,7 +96,10 @@ fn edit_updates_book_and_database_and_keeps_progress() {
     assert_eq!(fs::read(root.path().join(BOOK)).unwrap(), original);
     let backup = prepared.apply(backups.path()).unwrap();
 
-    assert_eq!(read_metadata(&root.path().join(BOOK)).unwrap(), wanted());
+    assert_eq!(
+        read_metadata(&root.path().join(BOOK)).unwrap(),
+        stored(wanted())
+    );
     let mut backup = zip::ZipArchive::new(File::open(backup).unwrap()).unwrap();
     let mut saved = Vec::new();
     std::io::copy(&mut backup.by_name(BOOK).unwrap(), &mut saved).unwrap();
@@ -163,7 +174,10 @@ fn added_books_wait_for_import_and_stay_editable() {
         .unwrap()
         .apply(backups.path())
         .unwrap();
-    assert_eq!(read_metadata(&root.path().join(&path)).unwrap(), renamed);
+    assert_eq!(
+        read_metadata(&root.path().join(&path)).unwrap(),
+        stored(renamed)
+    );
     assert_eq!(fs::read(kobo.database()).unwrap(), database);
 }
 
@@ -267,13 +281,19 @@ fn mirror_copies_changes_and_never_loses_books() {
     let before = saved();
     assert_eq!(sync().copied, 1);
     assert_eq!(saved(), before + 1);
-    assert_eq!(read_metadata(&folder.path().join(BOOK)).unwrap(), wanted());
+    assert_eq!(
+        read_metadata(&folder.path().join(BOOK)).unwrap(),
+        stored(wanted())
+    );
 
     // A damaged book does not.
     fs::write(root.path().join(BOOK), "damaged").unwrap();
     let report = sync();
     assert_eq!((report.copied, report.failed.len()), (0, 1));
-    assert_eq!(read_metadata(&folder.path().join(BOOK)).unwrap(), wanted());
+    assert_eq!(
+        read_metadata(&folder.path().join(BOOK)).unwrap(),
+        stored(wanted())
+    );
 
     // A lost book stays in the folder and returns under the same path.
     fs::remove_file(root.path().join("Sub/other.epub")).unwrap();

@@ -40,7 +40,7 @@ pub fn books(kobo: &Kobo) -> Result<Vec<LibraryBook>> {
             };
             let suggested = tidy::suggest(&metadata, &path);
             let shown_correctly = device.as_ref().is_none_or(|book| {
-                book.title == metadata.title && book.attribution == metadata.authors.join(", ")
+                book.title == metadata.title && book.attribution == metadata.byline()
             });
             let improvable = error.is_none() && (suggested != metadata || !shown_correctly);
             LibraryBook {

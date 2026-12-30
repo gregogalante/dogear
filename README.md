@@ -33,6 +33,7 @@ Kobo keeps title, author and language both in the EPUB and in `.kobo/KoboReader.
 - Never rename a book that is on the device: its path identifies the reading progress.
 - The database is undocumented. Writing is enabled only for known schema versions (`WRITABLE_SCHEMAS`).
 - `___FileSize` is updated with the book. Confirmed on firmware 6.1.286258 (schema 222): no new import, progress and chapters kept.
+- All authors go in a single `dc:creator`: Kobo shows only the first one when they are separate.
 - New books are only copied: the device imports them after ejecting.
 - DRM-protected books are refused.
 

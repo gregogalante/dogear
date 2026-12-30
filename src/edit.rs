@@ -86,7 +86,7 @@ fn update_book(database: &Transaction, id: &str, metadata: &Metadata, size: u64)
         params![
             id,
             metadata.title,
-            metadata.authors.join(", "),
+            metadata.byline(),
             metadata.language,
             i64::try_from(size)?
         ],

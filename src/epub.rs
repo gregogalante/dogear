@@ -21,6 +21,13 @@ pub struct Metadata {
     pub language: String,
 }
 
+impl Metadata {
+    /// The authors as the device shows them, and as the EPUB stores them.
+    pub fn byline(&self) -> String {
+        self.authors.join(", ")
+    }
+}
+
 type Archive = ZipArchive<File>;
 
 pub fn read_metadata(path: &Path) -> Result<Metadata> {
@@ -137,8 +144,11 @@ pub fn write_metadata(source: &Path, destination: &Path, metadata: &Metadata) ->
 }
 
 fn verify(source: &Path, destination: &Path, metadata: &Metadata) -> Result<()> {
+    let written = read_metadata(destination)?;
     ensure!(
-        read_metadata(destination)? == *metadata,
+        written.title == metadata.title
+            && written.byline() == metadata.byline()
+            && written.language == metadata.language,
         "Metadata verification failed"
     );
     let (mut before, mut after) = (open(source)?, open(destination)?);
@@ -294,8 +304,9 @@ fn rewrite_opf(opf: &str, wanted: &Metadata) -> Result<String> {
         }
     }
 
-    if current.authors != wanted.authors {
-        let old = authors(metadata);
+    // One element for all authors: the device shows only the first one.
+    let old = authors(metadata);
+    if old.len() > 1 || current.byline() != wanted.byline() {
         let ids: HashSet<_> = old.iter().filter_map(|node| node.attribute("id")).collect();
         edits.extend(old.iter().map(|node| (node.range(), String::new())));
         // Roles and sort names of removed authors would dangle.
@@ -305,8 +316,8 @@ fn rewrite_opf(opf: &str, wanted: &Metadata) -> Result<String> {
                 .filter(|node| ids.iter().any(|id| refines(node, id)))
                 .map(|node| (node.range(), String::new())),
         );
-        for author in &wanted.authors {
-            additions.push_str(&dc_element(metadata, "creator", None, author));
+        if !wanted.authors.is_empty() {
+            additions.push_str(&dc_element(metadata, "creator", None, &wanted.byline()));
         }
     }
 
@@ -376,7 +387,10 @@ mod tests {
 
     fn check(opf: &str) -> String {
         let result = rewrite_opf(opf, &wanted()).unwrap();
-        assert_eq!(parse_metadata(&result).unwrap(), wanted());
+        let written = parse_metadata(&result).unwrap();
+        assert_eq!(written.title, wanted().title);
+        assert_eq!(written.authors, ["Ada Uno, Bea Due"]);
+        assert_eq!(written.language, wanted().language);
         result
     }
 
@@ -417,6 +431,14 @@ mod tests {
             r#"<package xmlns:dc="http://purl.org/dc/elements/1.1/"><metadata> <dc:title>A</dc:title></metadata></package>"#,
         );
         assert_eq!(rewrite_opf(&once, &wanted()).unwrap(), once);
+    }
+
+    #[test]
+    fn merges_separate_authors_even_when_nothing_else_changes() {
+        check(
+            r#"<package xmlns:dc="http://purl.org/dc/elements/1.1/"><metadata> <dc:title>Noi &amp; &lt;loro></dc:title>
+            <dc:creator>Ada Uno</dc:creator><dc:creator>Bea Due</dc:creator><dc:language>it</dc:language></metadata></package>"#,
+        );
     }
 
     #[test]
